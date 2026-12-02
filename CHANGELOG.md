@@ -1,3 +1,8 @@
+# 3.2.4 (unreleased)
+
+### Bug fixes
+* Trigger `/buildWithParameters` when the caller supplies parameters, even if the remote job does not yet advertise parameter definitions.
+
 # 3.2.3 (Oct 22nd, 2026)
 
 ### Improvements

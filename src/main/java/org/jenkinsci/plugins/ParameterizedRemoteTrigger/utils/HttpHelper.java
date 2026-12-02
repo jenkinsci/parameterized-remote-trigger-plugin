@@ -346,6 +346,17 @@ public class HttpHelper {
 	 */
 	public static String buildTriggerUrl(String jobNameOrUrl, String securityToken,
 			boolean isRemoteJobParameterized, BuildContext context) throws IOException {
+		return buildTriggerUrl(jobNameOrUrl, securityToken, isRemoteJobParameterized, emptyMap(), context);
+	}
+
+	/**
+	 * Same as {@link #buildTriggerUrl(String, String, boolean, BuildContext)}, but the
+	 * supplied parameters select {@code /buildWithParameters} even when the remote job
+	 * does not yet advertise parameter definitions.
+	 */
+	public static String buildTriggerUrl(String jobNameOrUrl, String securityToken,
+			boolean isRemoteJobParameterized, @NonNull Map<String, String> parameters, BuildContext context)
+			throws IOException {
 
 		String triggerUrlString;
 		String query = "";
@@ -359,12 +370,12 @@ public class HttpHelper {
 			}
 			triggerUrlString = context.effectiveRemoteServer.getAddress();
 			triggerUrlString += buildTokenRootUrl;
-			triggerUrlString += getBuildTypeUrl(isRemoteJobParameterized, emptyMap());
+			triggerUrlString += getBuildTypeUrl(isRemoteJobParameterized, parameters);
 			query = addToQueryString(query, "job=" + encodeValue(jobNameOrUrl)); // TODO: does it work with full URL?
 
 		} else {
 			triggerUrlString = generateJobUrl(context.effectiveRemoteServer, jobNameOrUrl);
-			triggerUrlString += getBuildTypeUrl(isRemoteJobParameterized, emptyMap());
+			triggerUrlString += getBuildTypeUrl(isRemoteJobParameterized, parameters);
 		}
 
 		// don't try to include a security token in the URL if none is provided

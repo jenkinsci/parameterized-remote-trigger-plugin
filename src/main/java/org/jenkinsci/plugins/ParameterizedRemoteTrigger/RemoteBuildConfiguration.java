@@ -1,6 +1,7 @@
 package org.jenkinsci.plugins.ParameterizedRemoteTrigger;
 
 import static java.lang.Math.min;
+import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonMap;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
@@ -604,10 +605,15 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 		logConfiguration(context, parameters);
 
 		final JSONObject remoteJobMetadata = getRemoteJobMetadata(jobNameOrUrl, context);
-		boolean isRemoteParameterized = isRemoteJobParameterized(remoteJobMetadata);
+		// A Pipeline job has no parameterDefinitions until a build has executed its
+		// parameters block. Caller-supplied parameters still have to select
+		// /buildWithParameters; otherwise Jenkins starts /build and keeps the defaults.
+		Map<String, String> suppliedParameters = parameters == null ? emptyMap() : parameters;
+		boolean isRemoteParameterized = isRemoteJobParameterized(remoteJobMetadata)
+				|| !suppliedParameters.isEmpty();
 
 		String triggerUrlString = HttpHelper.buildTriggerUrl(jobNameOrUrl, securityToken,
-				isRemoteParameterized, context);
+				isRemoteParameterized, suppliedParameters, context);
 
 		// token shouldn't be exposed in the console
 		final String jobUrlString = generateJobUrl(context.effectiveRemoteServer, jobNameOrUrl);
