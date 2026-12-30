@@ -53,10 +53,12 @@ import org.jenkinsci.plugins.ParameterizedRemoteTrigger.utils.RestUtils;
 import org.jenkinsci.plugins.ParameterizedRemoteTrigger.utils.TokenMacroUtils;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.verb.POST;
 
 import hudson.AbortException;
 import hudson.Extension;
@@ -65,6 +67,7 @@ import hudson.Launcher;
 import hudson.model.AbstractBuild;
 import hudson.model.AbstractProject;
 import hudson.model.BuildListener;
+import hudson.model.Item;
 import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
@@ -73,6 +76,7 @@ import hudson.tasks.Builder;
 import hudson.util.CopyOnWriteList;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
+import jenkins.model.Jenkins;
 import jenkins.tasks.SimpleBuildStep;
 
 /**
@@ -1269,10 +1273,19 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 
 		@Restricted(NoExternalUse.class)
 		@NonNull
-		public ListBoxModel doFillRemoteJenkinsNameItems() {
+		@POST
+		public ListBoxModel doFillRemoteJenkinsNameItems(@AncestorInPath Item item,
+				@QueryParameter String remoteJenkinsName) {
 			ListBoxModel model = new ListBoxModel();
 
 			model.add("");
+			boolean permitted = item == null ? Jenkins.get().hasPermission(Jenkins.ADMINISTER)
+					: item.hasPermission(Item.EXTENDED_READ);
+			if (!permitted) {
+				if (!isEmpty(remoteJenkinsName))
+					model.add(remoteJenkinsName);
+				return model;
+			}
 			Arrays.stream(getRemoteSites())
 					.filter(Objects::nonNull)
 					.map(RemoteJenkinsServer::getDisplayName)

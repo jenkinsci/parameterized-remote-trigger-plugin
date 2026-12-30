@@ -1,3 +1,8 @@
+# 3.2.4 (Unreleased)
+
+### Security fixes
+* SECURITY-3768: Check permissions before listing credentials IDs and remote hosts, or connecting to a remote address.
+
 # 3.2.3 (Oct 22nd, 2026)
 
 ### Improvements

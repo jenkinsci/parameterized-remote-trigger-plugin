@@ -1,7 +1,6 @@
 package org.jenkinsci.plugins.ParameterizedRemoteTrigger;
 
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -11,12 +10,16 @@ import org.jenkinsci.plugins.ParameterizedRemoteTrigger.auth2.NoneAuth;
 import org.jenkinsci.plugins.ParameterizedRemoteTrigger.auth2.NullAuth;
 import org.jenkinsci.plugins.ParameterizedRemoteTrigger.auth2.TokenAuth;
 import org.jenkinsci.plugins.ParameterizedRemoteTrigger.exceptions.CredentialsNotFoundException;
+import org.jenkinsci.plugins.ParameterizedRemoteTrigger.utils.CredentialsListBoxUtils;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.Stapler;
+import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.verb.POST;
 
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.common.StandardUsernameCredentials;
-import com.cloudbees.plugins.credentials.common.StandardUsernameListBoxModel;
 import com.cloudbees.plugins.credentials.common.UsernamePasswordCredentials;
 import com.cloudbees.plugins.credentials.domains.DomainRequirement;
 
@@ -133,25 +136,10 @@ public class Auth extends AbstractDescribableImpl<Auth> implements Serializable 
             return "";
         }
 
-        public static ListBoxModel doFillCredsItems() {
-            StandardUsernameListBoxModel model = new StandardUsernameListBoxModel();
-
-            Item item = Stapler.getCurrentRequest2().findAncestorObject(Item.class);
-
-            List<StandardUsernameCredentials> listOfAllCredentails = CredentialsProvider.lookupCredentials(
-                    StandardUsernameCredentials.class, item, ACL.SYSTEM, Collections.<DomainRequirement> emptyList());
-
-            List<StandardUsernameCredentials> listOfSandardUsernameCredentials = new ArrayList<StandardUsernameCredentials>();
-
-            // since we only care about 'UsernamePasswordCredentials' objects, lets seek those out and ignore the rest.
-            for (StandardUsernameCredentials c : listOfAllCredentails) {
-                if (c instanceof UsernamePasswordCredentials) {
-                    listOfSandardUsernameCredentials.add(c);
-                }
-            }
-            model.withAll(listOfSandardUsernameCredentials);
-
-            return model;
+        @Restricted(NoExternalUse.class)
+        @POST
+        public ListBoxModel doFillCredsItems(@AncestorInPath Item item, @QueryParameter String creds) {
+            return CredentialsListBoxUtils.fillUsernamePasswordItems(item, creds);
         }
     }
 

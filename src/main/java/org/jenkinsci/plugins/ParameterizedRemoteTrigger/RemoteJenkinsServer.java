@@ -22,11 +22,13 @@ import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.verb.POST;
 
 import hudson.Extension;
 import hudson.model.AbstractDescribableImpl;
 import hudson.model.Descriptor;
 import hudson.util.FormValidation;
+import jenkins.model.Jenkins;
 
 /**
  * Holds everything regarding the remote server we wish to connect to, including validations and what not.
@@ -201,7 +203,12 @@ public class RemoteJenkinsServer extends AbstractDescribableImpl<RemoteJenkinsSe
          * @return FormValidation object
          */
         @Restricted(NoExternalUse.class)
+        @POST
         public FormValidation doCheckAddress(@QueryParameter String address, @QueryParameter boolean trustAllCertificates) {
+            // this opens a connection to a user specified URL and is only used in the global configuration
+            if (!Jenkins.get().hasPermission(Jenkins.ADMINISTER)) {
+                return FormValidation.ok();
+            }
 
             URL host = null;
 
