@@ -53,10 +53,12 @@ import org.jenkinsci.plugins.ParameterizedRemoteTrigger.utils.RestUtils;
 import org.jenkinsci.plugins.ParameterizedRemoteTrigger.utils.TokenMacroUtils;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.verb.POST;
 
 import hudson.AbortException;
 import hudson.Extension;
@@ -65,6 +67,7 @@ import hudson.Launcher;
 import hudson.model.AbstractBuild;
 import hudson.model.AbstractProject;
 import hudson.model.BuildListener;
+import hudson.model.Item;
 import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
@@ -73,6 +76,8 @@ import hudson.tasks.Builder;
 import hudson.util.CopyOnWriteList;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
+import hudson.util.Secret;
+import jenkins.model.Jenkins;
 import jenkins.tasks.SimpleBuildStep;
 
 /**
@@ -123,7 +128,17 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 	private int pollInterval;
 	private boolean blockBuildUntilComplete;
 	private String job;
-	private String token;
+	/**
+	 * We need to keep this for compatibility - old config deserialization!
+	 * Older versions stored the token in plain text.
+	 *
+	 * @deprecated since 3.2.4 - use {@link #secretToken} instead.
+	 */
+	@SuppressWarnings("DeprecatedIsStillUsed")
+	@Deprecated
+	private transient String token;
+	@CheckForNull
+	private Secret secretToken;
 	/**
 	 * We need to keep this for compatibility - old config deserialization!
 	 *
@@ -181,6 +196,12 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 		}
 		parameters = null;
 		parameterFile = null;
+
+		// migrate plain text token to Secret
+		if (token != null) {
+			setToken(token);
+			token = null;
+		}
 
 		if (hostLocks == null) {
 			hostLocks = new HashMap<>();
@@ -280,11 +301,9 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 	}
 
 	@DataBoundSetter
-	public void setToken(String token) {
-		if (token == null)
-			this.token = "";
-		else
-			this.token = token.trim();
+	public void setToken(@CheckForNull String token) {
+		String trimmedToken = trimToNull(token);
+		this.secretToken = trimmedToken == null ? null : Secret.fromString(trimmedToken);
 	}
 
 	@DataBoundSetter
@@ -1025,8 +1044,20 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 		return TokenMacroUtils.applyTokenMacroReplacements(getJob(), context);
 	}
 
+	/**
+	 * @return the token in plain text, never null.
+	 */
 	public String getToken() {
-		return trimToEmpty(token);
+		return Secret.toString(secretToken);
+	}
+
+	/**
+	 * Used by the configuration form, so that it does not contain the plain text token.
+	 */
+	@Restricted(NoExternalUse.class)
+	@CheckForNull
+	public Secret getSecretToken() {
+		return secretToken;
 	}
 
 	public boolean getEnhancedLogging() {
@@ -1269,10 +1300,19 @@ public class RemoteBuildConfiguration extends Builder implements SimpleBuildStep
 
 		@Restricted(NoExternalUse.class)
 		@NonNull
-		public ListBoxModel doFillRemoteJenkinsNameItems() {
+		@POST
+		public ListBoxModel doFillRemoteJenkinsNameItems(@AncestorInPath Item item,
+				@QueryParameter String remoteJenkinsName) {
 			ListBoxModel model = new ListBoxModel();
 
 			model.add("");
+			boolean permitted = item == null ? Jenkins.get().hasPermission(Jenkins.ADMINISTER)
+					: item.hasPermission(Item.EXTENDED_READ);
+			if (!permitted) {
+				if (!isEmpty(remoteJenkinsName))
+					model.add(remoteJenkinsName);
+				return model;
+			}
 			Arrays.stream(getRemoteSites())
 					.filter(Objects::nonNull)
 					.map(RemoteJenkinsServer::getDisplayName)

@@ -59,9 +59,11 @@ import org.jenkinsci.plugins.workflow.steps.StepExecution;
 import org.jenkinsci.plugins.workflow.steps.SynchronousNonBlockingStepExecution;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.verb.POST;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,6 +72,7 @@ import hudson.Extension;
 import hudson.ExtensionList;
 import hudson.FilePath;
 import hudson.model.Descriptor;
+import hudson.model.Item;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.util.FormValidation;
@@ -300,13 +303,15 @@ public class RemoteBuildPipelineStep extends Step {
 
 		@Restricted(NoExternalUse.class)
 		@NonNull
-		public ListBoxModel doFillRemoteJenkinsNameItems() {
+		@POST
+		public ListBoxModel doFillRemoteJenkinsNameItems(@AncestorInPath Item item,
+				@QueryParameter String remoteJenkinsName) {
 			RemoteBuildConfiguration.DescriptorImpl descriptor = Descriptor.findByDescribableClassName(
 					ExtensionList.lookup(RemoteBuildConfiguration.DescriptorImpl.class),
 					RemoteBuildConfiguration.class.getName());
 			if (descriptor == null)
 				throw new RuntimeException("Could not get descriptor for RemoteBuildConfiguration");
-			return descriptor.doFillRemoteJenkinsNameItems();
+			return descriptor.doFillRemoteJenkinsNameItems(item, remoteJenkinsName);
 		}
 
 		@Restricted(NoExternalUse.class)

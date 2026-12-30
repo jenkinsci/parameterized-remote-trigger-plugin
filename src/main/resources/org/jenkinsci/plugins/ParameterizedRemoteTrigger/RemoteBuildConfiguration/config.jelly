@@ -40,7 +40,7 @@
         </f:entry>
 
         <f:entry title="Token" field="token">
-            <f:password />
+            <f:password value="${instance.secretToken}" />
         </f:entry>
 
         <f:dropdownDescriptorSelector field="parameters2" title="Parameters" descriptors="${descriptor.getParametersDescriptors()}" default="${descriptor.getDefaultParametersDescriptor()}" />

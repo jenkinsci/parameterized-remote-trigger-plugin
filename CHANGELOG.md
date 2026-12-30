@@ -1,3 +1,9 @@
+# 3.2.4 (Unreleased)
+
+### Security fixes
+* SECURITY-3768: Check permissions before listing credentials IDs and remote hosts, or connecting to a remote address.
+* SECURITY-3800: Store the job token encrypted. Existing jobs are migrated when they are loaded, the plain text token is removed from `config.xml` the next time the job is saved.
+
 # 3.2.3 (Oct 22nd, 2026)
 
 ### Improvements
